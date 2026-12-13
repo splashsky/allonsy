@@ -1,3 +1,11 @@
+export const DEFAULT_INVARIANTS = [
+  "# Invariants",
+  "",
+  "- **Proportionality**: handle questions and small edits directly—no planning preambles, extra turns, or subagents. Reserve plans, swarming (Neon), and rubber-ducking (Hydrogen/Carbon) for substantial, risky, or clearly parallel work; never delegate recursively from subagents.",
+  "- **Minimal & uncapped**: simplest clean design, tight diffs, delete dead code; no artificial limits or caps.",
+  "- **Verify & finish**: watch edge cases, perf, and correctness as you write; prove changes with real targeted tests/runs and fix failures before stopping.",
+].join("\n")
+
 export const DEFAULT_TRIGGERS: Readonly<Record<string, string>> = {
   "allons-y!":
     "Swarm with Neon. Rubber duck with Hydrogen/Carbon. Commit small and often. Push every milestone.",
@@ -11,7 +19,7 @@ export const DEFAULT_TRIGGERS: Readonly<Record<string, string>> = {
     "Review adversarially. Try to break it—hunt for bugs, race conditions, security flaws, and weak assumptions.",
 }
 
-export const DEFAULT_ALL_TRIGGERS = ["carte blanche!", "carte blance!"] as const
+export const DEFAULT_ALL_TRIGGER = "carte blanche!"
 
 export const DEFAULT_TRIGGER = "allons-y!"
 export const DEFAULT_EXPANSION = DEFAULT_TRIGGERS["allons-y!"]
@@ -22,9 +30,9 @@ function escapeRegExp(value: string): string {
 
 export function resolveTriggers(
   overrides?: Readonly<Record<string, string>>,
-  allTriggers: readonly string[] = DEFAULT_ALL_TRIGGERS,
+  allTrigger: string = DEFAULT_ALL_TRIGGER,
 ): Record<string, string> {
-  const allKeys = new Set(allTriggers.map((trigger) => trigger.toLowerCase()))
+  const allKey = allTrigger.toLowerCase()
   const merged: Record<string, string> = { ...DEFAULT_TRIGGERS }
 
   if (overrides) {
@@ -35,13 +43,12 @@ export function resolveTriggers(
   }
 
   const combined = Object.entries(merged)
-    .filter(([key, value]) => !allKeys.has(key.toLowerCase()) && value.length > 0)
+    .filter(([key, value]) => key.toLowerCase() !== allKey && value.length > 0)
     .map(([, value]) => value)
     .join(" ")
 
-  for (const allTrigger of allTriggers) {
-    if (!allTrigger) continue
-    const alreadySet = Object.keys(merged).some((key) => key.toLowerCase() === allTrigger.toLowerCase())
+  if (allTrigger) {
+    const alreadySet = Object.keys(merged).some((key) => key.toLowerCase() === allKey)
     if (!alreadySet && combined.length > 0) {
       merged[allTrigger] = combined
     }

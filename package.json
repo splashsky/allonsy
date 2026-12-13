@@ -1,7 +1,7 @@
 {
   "name": "allonsy",
-  "version": "0.2.0",
-  "description": "OpenCode plugin that virtually expands posh prompt triggers like allons-y! and carte blance! before model dispatch",
+  "version": "0.3.0",
+  "description": "Two-tier OpenCode V2 plugin: cached always-on working invariants plus posh on-demand prompt triggers",
   "type": "module",
   "license": "MIT",
   "repository": {

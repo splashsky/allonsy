@@ -1,10 +1,11 @@
 import { Plugin } from "@opencode/plugin"
-import { createExpander, resolveTriggers } from "./expand.ts"
+import { DEFAULT_INVARIANTS, createExpander, resolveTriggers } from "./expand.ts"
 
 export {
   ALL_DEFAULT_TRIGGERS,
-  DEFAULT_ALL_TRIGGERS,
+  DEFAULT_ALL_TRIGGER,
   DEFAULT_EXPANSION,
+  DEFAULT_INVARIANTS,
   DEFAULT_TRIGGER,
   DEFAULT_TRIGGERS,
   createExpander,
@@ -24,6 +25,13 @@ function parseTriggersOption(options: Record<string, unknown>): Record<string, s
   return overrides
 }
 
+function parseInvariantsOption(options: Record<string, unknown>): string | undefined {
+  const raw = options.invariants
+  if (raw === false) return undefined
+  if (typeof raw === "string") return raw.trim().length > 0 ? raw : undefined
+  return DEFAULT_INVARIANTS
+}
+
 export default Plugin.define({
   id: "allonsy",
   async setup(ctx) {
@@ -34,10 +42,14 @@ export default Plugin.define({
         typeof ctx.options.expansion === "string" ? ctx.options.expansion : ""
     }
 
+    const invariants = parseInvariantsOption(ctx.options)
     const expander = createExpander(resolveTriggers(overrides))
 
     const registrations = await Promise.all([
       ctx.session.hook("context", (event) => {
+        if (invariants) {
+          event.system.push({ type: "text", text: invariants })
+        }
         expander.expandMessages(event.messages)
       }),
       ctx.session.hook("compaction", (event) => {

@@ -26,13 +26,12 @@ test("stacks multiple triggers in a single prompt", () => {
   )
 })
 
-test("carte blanche! and carte blance! expand to all triggers combined", () => {
+test("carte blanche! expands to all triggers combined and misspelled variants do not match", () => {
   const expected = Object.values(DEFAULT_TRIGGERS).join(" ")
   assert.equal(expandText("carte blanche!"), expected)
-  assert.equal(expandText("carte blance!"), expected)
-  assert.equal(expandText("Carte Blance! Build it."), `${expected} Build it.`)
+  assert.equal(expandText("Carte Blanche! Build it."), `${expected} Build it.`)
   assert.equal(ALL_DEFAULT_TRIGGERS["carte blanche!"], expected)
-  assert.equal(ALL_DEFAULT_TRIGGERS["carte blance!"], expected)
+  assert.equal(expandText("carte blance!"), "carte blance!")
 })
 
 test("leaves unrelated prompts untouched", () => {
@@ -50,16 +49,15 @@ test("handles regex metacharacters, dollar patterns, and avoids double-expanding
   assert.equal(createExpander({ "": "ignored" }).expandText("unchanged"), "unchanged")
 })
 
-test("resolveTriggers updates carte blance! / carte blanche! when triggers are added or overridden", () => {
+test("resolveTriggers updates carte blanche! when triggers are added or overridden", () => {
   const resolved = resolveTriggers({
     "nonpareil!": "Custom audit.",
     "presto!": "Optimize startup time.",
   })
   assert.equal(resolved["nonpareil!"], "Custom audit.")
   assert.equal(resolved["presto!"], "Optimize startup time.")
-  assert.ok(resolved["carte blance!"].includes("Custom audit."))
-  assert.ok(resolved["carte blance!"].includes("Optimize startup time."))
-  assert.equal(resolved["carte blanche!"], resolved["carte blance!"])
+  assert.ok(resolved["carte blanche!"].includes("Custom audit."))
+  assert.ok(resolved["carte blanche!"].includes("Optimize startup time."))
 })
 
 test("virtually expands only user text parts and preserves other roles, parts, and metadata", () => {
@@ -83,7 +81,7 @@ test("virtually expands only user text parts and preserves other roles, parts, a
   }
   const toolMessage = {
     role: "tool" as const,
-    content: [{ type: "text" as const, text: "README mentions carte blance! and allons-y!" }],
+    content: [{ type: "text" as const, text: "README mentions carte blanche! and allons-y!" }],
   }
 
   const messages = [userMessage, untouchedUserMessage, assistantMessage, toolMessage]
@@ -111,7 +109,7 @@ test("virtually expands only user text parts and preserves other roles, parts, a
 test("returns false when no message changes", () => {
   const messages = [
     { role: "user", content: [{ type: "text", text: "Hello" }] },
-    { role: "assistant", content: [{ type: "text", text: "carte blance!" }] },
+    { role: "assistant", content: [{ type: "text", text: "carte blanche!" }] },
   ]
   assert.equal(expandMessages(messages), false)
 })

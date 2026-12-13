@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import plugin, { DEFAULT_EXPANSION, DEFAULT_TRIGGERS } from "../src/index.ts"
+import plugin, { DEFAULT_EXPANSION, DEFAULT_INVARIANTS, DEFAULT_TRIGGERS } from "../src/index.ts"
 
-type HookCallback = (event: {
+type HookEvent = {
+  system: Array<{ type: "text"; text: string }>
   messages: Array<{ role: string; content: Array<{ type: string; text: string }> }>
-}) => void
+}
+type HookCallback = (event: HookEvent) => void
 
 function createMockContext(options: Record<string, unknown> = {}) {
   const hooks = new Map<string, HookCallback>()
@@ -28,7 +30,7 @@ function createMockContext(options: Record<string, unknown> = {}) {
   return { ctx: ctx as never, hooks, disposed }
 }
 
-test("registers context, compaction, and generate hooks with default triggers and trigger-all", async () => {
+test("injects cached baseline invariants in context and expands triggers across hooks", async () => {
   assert.equal(plugin.id, "allonsy")
 
   const { ctx, hooks, disposed } = createMockContext()
@@ -37,7 +39,8 @@ test("registers context, compaction, and generate hooks with default triggers an
   assert.deepEqual([...hooks.keys()].sort(), ["compaction", "context", "generate"])
 
   for (const name of ["context", "compaction", "generate"]) {
-    const event = {
+    const event: HookEvent = {
+      system: [],
       messages: [{ role: "user", content: [{ type: "text", text: "Ship it. allons-y! laconic!" }] }],
     }
     hooks.get(name)?.(event)
@@ -45,10 +48,16 @@ test("registers context, compaction, and generate hooks with default triggers an
       event.messages[0].content[0].text,
       `Ship it. ${DEFAULT_EXPANSION} ${DEFAULT_TRIGGERS["laconic!"]}`,
     )
+    if (name === "context") {
+      assert.deepEqual(event.system, [{ type: "text", text: DEFAULT_INVARIANTS }])
+    } else {
+      assert.deepEqual(event.system, [])
+    }
   }
 
-  const allEvent = {
-    messages: [{ role: "user", content: [{ type: "text", text: "Build the engine. carte blance!" }] }],
+  const allEvent: HookEvent = {
+    system: [],
+    messages: [{ role: "user", content: [{ type: "text", text: "Build the engine. carte blanche!" }] }],
   }
   hooks.get("context")?.(allEvent)
   assert.equal(
@@ -61,22 +70,34 @@ test("registers context, compaction, and generate hooks with default triggers an
   assert.deepEqual(disposed.sort(), ["compaction", "context", "generate"])
 })
 
-test("respects custom triggers map and single trigger/expansion options", async () => {
-  const { ctx, hooks } = createMockContext({
+test("supports disabling or overriding baseline invariants and custom triggers", async () => {
+  const disabled = createMockContext({ invariants: false })
+  await plugin.setup(disabled.ctx)
+  const disabledEvent: HookEvent = {
+    system: [],
+    messages: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
+  }
+  disabled.hooks.get("context")?.(disabledEvent)
+  assert.deepEqual(disabledEvent.system, [])
+
+  const custom = createMockContext({
+    invariants: "Custom system invariants.",
     triggers: {
       "geronimo!": "Go fast and stay clean.",
     },
     trigger: "fantastic!",
     expansion: "Keep it joyful.",
   })
-  await plugin.setup(ctx)
+  await plugin.setup(custom.ctx)
 
-  const event = {
+  const customEvent: HookEvent = {
+    system: [],
     messages: [{ role: "user", content: [{ type: "text", text: "Geronimo! Fantastic! allons-y!" }] }],
   }
-  hooks.get("context")?.(event)
+  custom.hooks.get("context")?.(customEvent)
+  assert.deepEqual(customEvent.system, [{ type: "text", text: "Custom system invariants." }])
   assert.equal(
-    event.messages[0].content[0].text,
+    customEvent.messages[0].content[0].text,
     `Go fast and stay clean. Keep it joyful. ${DEFAULT_EXPANSION}`,
   )
 })
