@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import plugin, { DEFAULT_EXPANSION } from "../src/index.ts"
+import plugin, { DEFAULT_EXPANSION, DEFAULT_TRIGGERS } from "../src/index.ts"
 
-type HookCallback = (event: { messages: Array<{ role: string; content: Array<{ type: string; text: string }> }> }) => void
+type HookCallback = (event: {
+  messages: Array<{ role: string; content: Array<{ type: string; text: string }> }>
+}) => void
 
 function createMockContext(options: Record<string, unknown> = {}) {
   const hooks = new Map<string, HookCallback>()
@@ -26,7 +28,7 @@ function createMockContext(options: Record<string, unknown> = {}) {
   return { ctx: ctx as never, hooks, disposed }
 }
 
-test("registers context, compaction, and generate hooks with default expansion", async () => {
+test("registers context, compaction, and generate hooks with default triggers and trigger-all", async () => {
   assert.equal(plugin.id, "allonsy")
 
   const { ctx, hooks, disposed } = createMockContext()
@@ -36,27 +38,45 @@ test("registers context, compaction, and generate hooks with default expansion",
 
   for (const name of ["context", "compaction", "generate"]) {
     const event = {
-      messages: [{ role: "user", content: [{ type: "text", text: "Ship it. allons-y!" }] }],
+      messages: [{ role: "user", content: [{ type: "text", text: "Ship it. allons-y! laconic!" }] }],
     }
     hooks.get(name)?.(event)
-    assert.equal(event.messages[0].content[0].text, `Ship it. ${DEFAULT_EXPANSION}`)
+    assert.equal(
+      event.messages[0].content[0].text,
+      `Ship it. ${DEFAULT_EXPANSION} ${DEFAULT_TRIGGERS["laconic!"]}`,
+    )
   }
+
+  const allEvent = {
+    messages: [{ role: "user", content: [{ type: "text", text: "Build the engine. carte blance!" }] }],
+  }
+  hooks.get("context")?.(allEvent)
+  assert.equal(
+    allEvent.messages[0].content[0].text,
+    `Build the engine. ${Object.values(DEFAULT_TRIGGERS).join(" ")}`,
+  )
 
   assert.equal(typeof cleanup, "function")
   await cleanup?.()
   assert.deepEqual(disposed.sort(), ["compaction", "context", "generate"])
 })
 
-test("respects custom trigger and expansion options", async () => {
+test("respects custom triggers map and single trigger/expansion options", async () => {
   const { ctx, hooks } = createMockContext({
-    trigger: "geronimo!",
-    expansion: "Go fast and stay clean.",
+    triggers: {
+      "geronimo!": "Go fast and stay clean.",
+    },
+    trigger: "fantastic!",
+    expansion: "Keep it joyful.",
   })
   await plugin.setup(ctx)
 
   const event = {
-    messages: [{ role: "user", content: [{ type: "text", text: "Geronimo! Let's build." }] }],
+    messages: [{ role: "user", content: [{ type: "text", text: "Geronimo! Fantastic! allons-y!" }] }],
   }
   hooks.get("context")?.(event)
-  assert.equal(event.messages[0].content[0].text, "Go fast and stay clean. Let's build.")
+  assert.equal(
+    event.messages[0].content[0].text,
+    `Go fast and stay clean. Keep it joyful. ${DEFAULT_EXPANSION}`,
+  )
 })

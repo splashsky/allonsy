@@ -1,24 +1,65 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { DEFAULT_EXPANSION, DEFAULT_TRIGGER, expandMessages, expandText } from "../src/expand.ts"
+import {
+  ALL_DEFAULT_TRIGGERS,
+  DEFAULT_EXPANSION,
+  DEFAULT_TRIGGER,
+  DEFAULT_TRIGGERS,
+  createExpander,
+  expandMessages,
+  expandText,
+  resolveTriggers,
+} from "../src/expand.ts"
 
-test("expands standalone and inline allons-y! prompts case-insensitively", () => {
-  assert.equal(expandText("allons-y!"), DEFAULT_EXPANSION)
-  assert.equal(expandText("Allons-y! Build the feature."), `${DEFAULT_EXPANSION} Build the feature.`)
+test("expands every default trigger case-insensitively", () => {
+  for (const [trigger, expansion] of Object.entries(DEFAULT_TRIGGERS)) {
+    assert.equal(expandText(trigger), expansion)
+    assert.equal(expandText(trigger.toUpperCase()), expansion)
+    assert.equal(expandText(`Do the thing. ${trigger}`), `Do the thing. ${expansion}`)
+  }
+})
+
+test("stacks multiple triggers in a single prompt", () => {
   assert.equal(
-    expandText("Refactor auth. ALLONS-Y! Also allons-y!"),
-    `Refactor auth. ${DEFAULT_EXPANSION} Also ${DEFAULT_EXPANSION}`,
+    expandText("Refactor parser. allons-y! nonpareil! veritas!"),
+    `Refactor parser. ${DEFAULT_TRIGGERS["allons-y!"]} ${DEFAULT_TRIGGERS["nonpareil!"]} ${DEFAULT_TRIGGERS["veritas!"]}`,
   )
+})
+
+test("carte blanche! and carte blance! expand to all triggers combined", () => {
+  const expected = Object.values(DEFAULT_TRIGGERS).join(" ")
+  assert.equal(expandText("carte blanche!"), expected)
+  assert.equal(expandText("carte blance!"), expected)
+  assert.equal(expandText("Carte Blance! Build it."), `${expected} Build it.`)
+  assert.equal(ALL_DEFAULT_TRIGGERS["carte blanche!"], expected)
+  assert.equal(ALL_DEFAULT_TRIGGERS["carte blance!"], expected)
 })
 
 test("leaves unrelated prompts untouched", () => {
   assert.equal(expandText("allons-y without exclamation"), "allons-y without exclamation")
+  assert.equal(expandText("nonpareil without bang"), "nonpareil without bang")
   assert.equal(expandText("Ship it"), "Ship it")
 })
 
-test("handles regex metacharacters in trigger and dollar patterns in expansion", () => {
-  assert.equal(expandText("Run [go]+ now", "[go]+", "cost is $100 and $&"), "Run cost is $100 and $& now")
-  assert.equal(expandText("unchanged", "", "replacement"), "unchanged")
+test("handles regex metacharacters, dollar patterns, and avoids double-expanding", () => {
+  const expander = createExpander({
+    "[go]+": "cost is $100 and $& plus next!",
+    "next!": "SHOULD NOT DOUBLE EXPAND",
+  })
+  assert.equal(expander.expandText("Run [go]+ now"), "Run cost is $100 and $& plus next! now")
+  assert.equal(createExpander({ "": "ignored" }).expandText("unchanged"), "unchanged")
+})
+
+test("resolveTriggers updates carte blance! / carte blanche! when triggers are added or overridden", () => {
+  const resolved = resolveTriggers({
+    "nonpareil!": "Custom audit.",
+    "presto!": "Optimize startup time.",
+  })
+  assert.equal(resolved["nonpareil!"], "Custom audit.")
+  assert.equal(resolved["presto!"], "Optimize startup time.")
+  assert.ok(resolved["carte blance!"].includes("Custom audit."))
+  assert.ok(resolved["carte blance!"].includes("Optimize startup time."))
+  assert.equal(resolved["carte blanche!"], resolved["carte blance!"])
 })
 
 test("virtually expands only user text parts and preserves other roles, parts, and metadata", () => {
@@ -27,7 +68,7 @@ test("virtually expands only user text parts and preserves other roles, parts, a
     id: "msg-1",
     metadata: { source: "tui" },
     content: [
-      { type: "text" as const, text: "Implement login. allons-y!" },
+      { type: "text" as const, text: "Implement login. allons-y! nonpareil!" },
       { type: "media" as const, filename: "mockup.png" },
     ],
   }
@@ -42,7 +83,7 @@ test("virtually expands only user text parts and preserves other roles, parts, a
   }
   const toolMessage = {
     role: "tool" as const,
-    content: [{ type: "text" as const, text: "README mentions allons-y!" }],
+    content: [{ type: "text" as const, text: "README mentions carte blance! and allons-y!" }],
   }
 
   const messages = [userMessage, untouchedUserMessage, assistantMessage, toolMessage]
@@ -54,13 +95,14 @@ test("virtually expands only user text parts and preserves other roles, parts, a
     id: "msg-1",
     metadata: { source: "tui" },
     content: [
-      { type: "text", text: `Implement login. ${DEFAULT_EXPANSION}` },
+      {
+        type: "text",
+        text: `Implement login. ${DEFAULT_EXPANSION} ${DEFAULT_TRIGGERS["nonpareil!"]}`,
+      },
       { type: "media", filename: "mockup.png" },
     ],
   })
-  // Original message object is not mutated in place
-  assert.equal(userMessage.content[0].text, "Implement login. allons-y!")
-  // Messages without changes keep exact object identity
+  assert.equal(userMessage.content[0].text, "Implement login. allons-y! nonpareil!")
   assert.equal(messages[1], untouchedUserMessage)
   assert.equal(messages[2], assistantMessage)
   assert.equal(messages[3], toolMessage)
@@ -69,7 +111,7 @@ test("virtually expands only user text parts and preserves other roles, parts, a
 test("returns false when no message changes", () => {
   const messages = [
     { role: "user", content: [{ type: "text", text: "Hello" }] },
-    { role: "assistant", content: [{ type: "text", text: "allons-y!" }] },
+    { role: "assistant", content: [{ type: "text", text: "carte blance!" }] },
   ]
   assert.equal(expandMessages(messages), false)
 })

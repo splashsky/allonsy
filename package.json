@@ -1,7 +1,7 @@
 {
   "name": "allonsy",
-  "version": "0.1.0",
-  "description": "OpenCode plugin that virtually expands \"allons-y!\" in user prompts before model dispatch",
+  "version": "0.2.0",
+  "description": "OpenCode plugin that virtually expands posh prompt triggers like allons-y! and carte blance! before model dispatch",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -1,10 +1,23 @@
 # allonsy
 
-An OpenCode V2 plugin that virtually expands `allons-y!` in your user prompts before model dispatch:
+An OpenCode V2 plugin that virtually expands short posh trigger words in your user prompts before model dispatch.
 
-> `Swarm with Neon. Rubber duck with Hydrogen/Carbon. Commit small and often. Push every milestone.`
+Your persisted chat history stays clean (you still see `allons-y!`, `nonpareil!`, `carte blance!`, etc.); the expansion happens on outgoing model requests (`context`, `compaction`, and `generate` hooks) and only touches user text parts.
 
-Your persisted chat history stays clean as `allons-y!`; the expansion happens on the outgoing model request (`context`, `compaction`, and `generate` hooks) and only touches user text parts.
+## Triggers
+
+All triggers match case-insensitively and can be stacked in the same prompt:
+
+| Trigger | Virtual expansion |
+| --- | --- |
+| `allons-y!` | Swarm with Neon. Rubber duck with Hydrogen/Carbon. Commit small and often. Push every milestone. |
+| `nonpareil!` | No artificial limits or caps. Audit performance and correctness. |
+| `veritas!` | Prove every change with real tests and execution. Verify edge cases; never assume. |
+| `laconic!` | Keep it minimal. Simplest clean design, tight diff, remove dead code, no bloat. |
+| `maquette!` | Design before editing. Outline the plan, tradeoffs, and invariants first. |
+| `bravura!` | Finish end-to-end without stopping early. Resolve every failure and cleanup item until everything passes. |
+| `j'accuse!` | Review adversarially. Try to break it—hunt for bugs, race conditions, security flaws, and weak assumptions. |
+| `carte blance!` / `carte blanche!` | Expands to **all** of the above combined. |
 
 ## Install
 
@@ -20,15 +33,21 @@ opencode plugin add github:splashsky/allonsy
 
 ## Usage
 
-Type `allons-y!` anywhere in a prompt (case-insensitive):
+Drop one or more triggers anywhere in a prompt:
 
 ```text
-Implement the new parser. allons-y!
+Implement the new parser. allons-y! nonpareil!
+```
+
+Or trigger everything at once:
+
+```text
+Build the sync engine. carte blance!
 ```
 
 ## Configuration (optional)
 
-You can override the trigger phrase or expansion text in `opencode.json(c)`:
+Add or override triggers in `opencode.json(c)`:
 
 ```jsonc
 {
@@ -37,8 +56,9 @@ You can override the trigger phrase or expansion text in `opencode.json(c)`:
     {
       "package": "github:splashsky/allonsy#main",
       "options": {
-        "trigger": "allons-y!",
-        "expansion": "Swarm with Neon. Rubber duck with Hydrogen/Carbon. Commit small and often. Push every milestone."
+        "triggers": {
+          "presto!": "Optimize for latency and startup time."
+        }
       }
     }
   ]
