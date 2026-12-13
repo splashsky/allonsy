@@ -1,0 +1,27 @@
+{
+  "name": "allonsy",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that virtually expands \"allons-y!\" in user prompts before model dispatch",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/splashsky/allonsy.git"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}
