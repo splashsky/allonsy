@@ -1,23 +1,13 @@
-export const DEFAULT_INVARIANTS = [
-  "# Invariants",
-  "",
-  "- **Proportionality**: handle questions and small edits directly—no planning preambles, extra turns, or subagents. Reserve plans, parallel implementation & mutual review (Gemini 4 Neon and DeepSeek V4.1 Flash 1214), and adversarial review (Hydrogen primarily; Carbon only in exceptional cases) for substantial, risky, or clearly parallel work; never delegate recursively from subagents.",
-  "- **Minimal & uncapped**: simplest clean design, tight diffs, delete dead code; no artificial limits or caps.",
-  "- **Verify & finish**: watch edge cases, perf, and correctness as you write; prove changes with real targeted tests/runs and fix failures before stopping.",
-].join("\n")
+import {
+  DEFAULT_ROLE_MODELS,
+  buildDefaultTriggers,
+  buildInvariants,
+} from "./roles.ts"
 
-export const DEFAULT_TRIGGERS: Readonly<Record<string, string>> = {
-  "allons-y!":
-    "Swarm implementation and cross-review each other with Gemini 4 Neon and DeepSeek V4.1 Flash 1214. Use Hydrogen as primary adversarial reviewer (Carbon only in exceptional cases). Commit small and often. Push every milestone.",
-  "nonpareil!": "No artificial limits or caps. Audit performance and correctness.",
-  "veritas!": "Prove every change with real tests and execution. Verify edge cases; never assume.",
-  "laconic!": "Keep it minimal. Simplest clean design, tight diff, remove dead code, no bloat.",
-  "maquette!": "Design before editing. Outline the plan, tradeoffs, and invariants first.",
-  "bravura!":
-    "Finish end-to-end without stopping early. Resolve every failure and cleanup item until everything passes.",
-  "j'accuse!":
-    "Review adversarially with Hydrogen as primary reviewer (Carbon only in exceptional cases). Try to break it—hunt for bugs, race conditions, security flaws, and weak assumptions.",
-}
+export const DEFAULT_INVARIANTS = buildInvariants(DEFAULT_ROLE_MODELS)
+
+export const DEFAULT_TRIGGERS: Readonly<Record<string, string>> =
+  buildDefaultTriggers(DEFAULT_ROLE_MODELS)
 
 export const DEFAULT_ALL_TRIGGER = "carte blanche!"
 
@@ -31,9 +21,10 @@ function escapeRegExp(value: string): string {
 export function resolveTriggers(
   overrides?: Readonly<Record<string, string>>,
   allTrigger: string = DEFAULT_ALL_TRIGGER,
+  baseTriggers: Readonly<Record<string, string>> = DEFAULT_TRIGGERS,
 ): Record<string, string> {
   const allKey = allTrigger.toLowerCase()
-  const merged: Record<string, string> = { ...DEFAULT_TRIGGERS }
+  const merged: Record<string, string> = { ...baseTriggers }
 
   if (overrides) {
     for (const [key, value] of Object.entries(overrides)) {

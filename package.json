@@ -1,7 +1,7 @@
 {
   "name": "allonsy",
-  "version": "0.3.1",
-  "description": "Two-tier OpenCode V2 plugin: cached always-on working invariants plus posh on-demand prompt triggers",
+  "version": "0.4.0",
+  "description": "Two-tier OpenCode V2 plugin: cached always-on working invariants, posh prompt triggers, and interactive role-model picker",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -9,7 +9,9 @@
     "url": "https://github.com/splashsky/allonsy.git"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./tui": "./src/tui.ts",
+    "./rpc": "./src/rpc.ts"
   },
   "files": [
     "src"
