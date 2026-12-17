@@ -3,6 +3,7 @@ import test from "node:test"
 import {
   ALL_DEFAULT_TRIGGERS,
   DEFAULT_EXPANSION,
+  DEFAULT_INVARIANTS,
   DEFAULT_TRIGGER,
   DEFAULT_TRIGGERS,
   createExpander,
@@ -112,4 +113,16 @@ test("returns false when no message changes", () => {
     { role: "assistant", content: [{ type: "text", text: "carte blanche!" }] },
   ]
   assert.equal(expandMessages(messages), false)
+})
+
+test("default invariants and review triggers reflect core model roles", () => {
+  for (const text of [DEFAULT_INVARIANTS, DEFAULT_TRIGGERS["allons-y!"]]) {
+    assert.match(text, /Gemini 4 Neon/)
+    assert.match(text, /DeepSeek V4\.1 Flash 1214/)
+    assert.match(text, /Hydrogen/)
+    assert.match(text, /Carbon only in exceptional cases/)
+  }
+
+  assert.match(DEFAULT_TRIGGERS["j'accuse!"], /Hydrogen/)
+  assert.match(DEFAULT_TRIGGERS["j'accuse!"], /Carbon only in exceptional cases/)
 })

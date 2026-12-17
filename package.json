@@ -1,6 +1,6 @@
 {
   "name": "allonsy",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Two-tier OpenCode V2 plugin: cached always-on working invariants plus posh on-demand prompt triggers",
   "type": "module",
   "license": "MIT",

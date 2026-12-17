@@ -2,7 +2,7 @@
 
 A portable, two-tier OpenCode V2 plugin for engineering discipline:
 
-1. **Tier 1 — Always-on baseline invariants (~95 cached tokens)**: injected once into the stable system prompt (`context` hook) so every session gets your default posture across every project with prompt-cache reuse and built-in proportionality + anti-recursion guards.
+1. **Tier 1 — Always-on baseline invariants (~120 cached tokens)**: injected once into the stable system prompt (`context` hook) so every session gets your default posture across every project with prompt-cache reuse and built-in proportionality + anti-recursion guards.
 2. **Tier 2 — On-demand posh triggers**: virtually expand short trigger words in user prompts before model dispatch (`context`, `compaction`, and `generate` hooks) while keeping your persisted chat history clean.
 
 ## Install
@@ -23,7 +23,7 @@ opencode plugin add github:splashsky/allonsy
 
 Added to the system prompt on every model turn (static string, KV-cached across turns):
 
-- **Proportionality**: handle questions and small edits directly—no planning preambles, extra turns, or subagents. Reserve plans, swarming (Neon), and rubber-ducking (Hydrogen/Carbon) for substantial, risky, or clearly parallel work; never delegate recursively from subagents.
+- **Proportionality**: handle questions and small edits directly—no planning preambles, extra turns, or subagents. Reserve plans, parallel implementation & mutual review (Gemini 4 Neon and DeepSeek V4.1 Flash 1214), and adversarial review (Hydrogen primarily; Carbon only in exceptional cases) for substantial, risky, or clearly parallel work; never delegate recursively from subagents.
 - **Minimal & uncapped**: simplest clean design, tight diffs, delete dead code; no artificial limits or caps.
 - **Verify & finish**: watch edge cases, perf, and correctness as you write; prove changes with real targeted tests/runs and fix failures before stopping.
 
@@ -33,13 +33,13 @@ All triggers match case-insensitively in user text parts and can be stacked in t
 
 | Trigger | Virtual expansion |
 | --- | --- |
-| `allons-y!` | Swarm with Neon. Rubber duck with Hydrogen/Carbon. Commit small and often. Push every milestone. |
+| `allons-y!` | Swarm implementation and cross-review each other with Gemini 4 Neon and DeepSeek V4.1 Flash 1214. Use Hydrogen as primary adversarial reviewer (Carbon only in exceptional cases). Commit small and often. Push every milestone. |
 | `nonpareil!` | No artificial limits or caps. Audit performance and correctness. |
 | `veritas!` | Prove every change with real tests and execution. Verify edge cases; never assume. |
 | `laconic!` | Keep it minimal. Simplest clean design, tight diff, remove dead code, no bloat. |
 | `maquette!` | Design before editing. Outline the plan, tradeoffs, and invariants first. |
 | `bravura!` | Finish end-to-end without stopping early. Resolve every failure and cleanup item until everything passes. |
-| `j'accuse!` | Review adversarially. Try to break it—hunt for bugs, race conditions, security flaws, and weak assumptions. |
+| `j'accuse!` | Review adversarially with Hydrogen as primary reviewer (Carbon only in exceptional cases). Try to break it—hunt for bugs, race conditions, security flaws, and weak assumptions. |
 | `carte blanche!` | Expands to **all** of the above combined. |
 
 ## Usage
